@@ -3,6 +3,11 @@
 > 完整版本历史记录。返回项目主页请查看 [README_ZH.md](README_ZH.md) | [English Changelog](CHANGELOG_EN.md)。
 
 *   **版本演进**:
+    *   **v5.0.5 (2026-11-29)**:
+        -   **账号导入**: 新增 JSON 文件、RT 文本文件与粘贴内容导入；支持批量账号、重复清理、格式校验和单次最多 100 个账号限制，保留原有 OAuth 手动登录流程。
+        -   **无桌面管理**: `/api/accounts/batch-import` 同步接受 JSON 导入信封及现有 JSON 数组，复用原生批量账号校验和持久化。
+        -   **Fork 维护与镜像发布**: `main` 保持上游镜像，新增 `fork-main` 开发和发布分支；GitHub Actions 发布 `ghcr.io/2ue/antigravity-manager`，Docker Hub 默认不启用。
+
     *   **v5.0.4 (2026-11-20)**:
         > 从 v5.0.3 演进至 v5.0.4，历经 20 个预览版持续迭代，系统完成了流式响应零篡改规范重构、WAF 隐身侧载与防降智架构升级、官方 Hub 与 IDE 生态无感对齐及调度自愈内核加固：
 

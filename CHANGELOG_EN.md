@@ -3,6 +3,11 @@
 > Complete version history for Antigravity Tools. Return to project home at [README.md](README.md).
 
 *   **Version History**:
+    *   **v5.0.5 (2026-11-29)**:
+        -   **Account onboarding**: Added JSON file, RT text file and pasted-content imports with batching, deduplication, validation and a 100-account limit while keeping native OAuth login.
+        -   **Headless management**: `/api/accounts/batch-import` accepts the JSON import envelope and existing JSON arrays, reusing native account validation and persistence.
+        -   **Fork and image publishing**: `main` remains an upstream mirror and `fork-main` is the development/release branch. GitHub Actions publishes `ghcr.io/2ue/antigravity-manager`; Docker Hub is off by default.
+
     *   **v5.0.4 (2026-11-20)**:
         > Evolving from v5.0.3 to v5.0.4 through 20 preview releases, this version delivers a comprehensive refactor of streaming zero-tampering contracts, stealth sideloading and anti-degradation architectures, seamless official Hub & IDE parity, and a resilient scheduling/self-healing core:
 
