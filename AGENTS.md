@@ -1,3 +1,22 @@
+# 2ue fork policy (takes precedence over inherited upstream process)
+
+This fork follows the maintainer-requested branch and container-release policy below. Upstream main/beta staging, main-only release rules and mandatory Issue/PR references do not govern direct authorized fork maintenance. Reference docs/plantree plans in maintenance commits when no Issue/PR exists.
+
+## 2ue fork maintenance
+
+- `main` mirrors the exact commit of `upstream/main`. Never commit downstream changes or rules to `main`.
+- `fork-main` is the default development and release branch. Create feature branches from it and merge them back into it.
+- Preserve existing downstream behavior and local state before any upstream synchronization. Integrate upstream changes through `main` into `fork-main`.
+- Publish only owner-scoped images. Release tags must match `v*-2ue.*` and point into `fork-main` history. Never publish imported upstream tags or push to upstream registries.
+- GHCR publishing is enabled. Docker Hub publishing stays disabled unless repository variable `ENABLE_DOCKERHUB=true`, `DOCKERHUB_NAMESPACE` and the corresponding credentials are configured.
+- Never commit accounts, refresh tokens, access tokens, passwords, runtime databases or private `.env` files.
+- Account imports must validate credentials, persist in the native account store, report per-account results and never expose credentials in responses or logs.
+
+- Fork container releases are tag-only: `v<upstream-version>-2ue.<revision>`. The tag and OCI labels identify the downstream release; upstream application manifests remain the upstream version unless application versioning is explicitly changed.
+- Retain the original license and contributor attribution.
+
+---
+
 # Project Maintenance Guidelines
 
 - **Architecture**: This project is a gateway that aggregates four AI protocols — OpenAI Responses, OpenAI Chat Completions, Anthropic Claude, and Google Gemini — and outputs Antigravity-style Gemini protocol format.
