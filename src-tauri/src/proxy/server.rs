@@ -5631,6 +5631,19 @@ mod save_update_settings_payload_tests {
         let entries = bare.into_entries().unwrap();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].email.as_deref(), Some("bare@example.com"));
+
+        // 3. Project-managed JSON account exports use the same batch account service.
+        let content: BatchImportPayload = serde_json::from_value(serde_json::json!({
+            "format": "json",
+            "content": {"accounts": [{"email": "nested@example.com", "token": {"refresh_token": format!("1//{}", "a".repeat(30))}}]}
+        }))
+        .expect("content import payload should deserialize");
+        let entries = content
+            .into_entries()
+            .expect("account export should normalize");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].email, None);
+        assert!(entries[0].refresh_token.starts_with("1//"));
     }
 
     #[test]

@@ -83,6 +83,7 @@ WORKDIR /app/src-tauri
 RUN --mount=type=cache,target=/root/.cargo/registry \
     --mount=type=cache,target=/root/.cargo/git \
     --mount=type=cache,target=/app/src-tauri/target \
+    cargo clippy --release --all-targets --all-features && \
     cargo build --release --bin antigravity-tools && \
     cp target/release/antigravity-tools /tmp/antigravity-tools
 
