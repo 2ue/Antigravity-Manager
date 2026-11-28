@@ -28,6 +28,10 @@ jobs:
             echo 'Release tags must use vMAJOR.MINOR.PATCH.' >&2
             exit 1
           fi
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$(node -p "require('./package.json').version")"
+            test "$version" = "${GITHUB_REF_NAME#v}" || { echo 'Tag and app version differ.' >&2; exit 1; }
+          fi
           if [[ "$GITHUB_REF_TYPE" != tag && "$GITHUB_REF_NAME" != fork-main ]]; then
             echo 'Only fork-main or its release tags may publish.' >&2
             exit 1
