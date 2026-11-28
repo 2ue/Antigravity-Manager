@@ -3452,6 +3452,10 @@ async fn admin_delete_accounts(
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
 enum BatchImportPayload {
+    Content {
+        format: String,
+        content: String,
+    },
     Wrapped {
         entries: Vec<crate::models::ImportAccountEntry>,
     },
@@ -3459,10 +3463,13 @@ enum BatchImportPayload {
 }
 
 impl BatchImportPayload {
-    fn into_entries(self) -> Vec<crate::models::ImportAccountEntry> {
+    fn into_entries(self) -> Result<Vec<crate::models::ImportAccountEntry>, String> {
         match self {
-            Self::Wrapped { entries } => entries,
-            Self::Bare(entries) => entries,
+            Self::Content { format, content } => {
+                crate::modules::account_import::parse_account_input(&format, &content)
+            }
+            Self::Wrapped { entries } => Ok(entries),
+            Self::Bare(entries) => Ok(entries),
         }
     }
 }
@@ -3471,7 +3478,9 @@ async fn admin_batch_import_accounts(
     State(state): State<AppState>,
     Json(payload): Json<BatchImportPayload>,
 ) -> Result<impl IntoResponse, (StatusCode, Json<ErrorResponse>)> {
-    let entries = payload.into_entries();
+    let entries = payload
+        .into_entries()
+        .map_err(|error| (StatusCode::BAD_REQUEST, Json(ErrorResponse { error })))?;
     let result = crate::modules::account::batch_import_accounts_logic(None, entries)
         .await
         .map_err(|e| {
@@ -5610,7 +5619,7 @@ mod save_update_settings_payload_tests {
             ]
         }))
         .expect("wrapped payload should deserialize");
-        let entries = wrapped.into_entries();
+        let entries = wrapped.into_entries().unwrap();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].email.as_deref(), Some("test@example.com"));
 
@@ -5619,7 +5628,7 @@ mod save_update_settings_payload_tests {
             { "email": "bare@example.com", "refresh_token": "1//bare_rt" }
         ]))
         .expect("bare payload should deserialize");
-        let entries = bare.into_entries();
+        let entries = bare.into_entries().unwrap();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].email.as_deref(), Some("bare@example.com"));
     }

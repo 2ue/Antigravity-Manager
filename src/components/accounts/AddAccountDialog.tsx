@@ -9,6 +9,7 @@ import { request as invoke } from '../../utils/request';
 import { isTauri } from '../../utils/env';
 import { copyToClipboard } from '../../utils/clipboard';
 import * as accountService from '../../services/accountService';
+import { parseAccountImport } from '../../utils/accountImport';
 
 interface AddAccountDialogProps {
     onAdd: (email: string, refreshToken: string) => Promise<void>;
@@ -200,40 +201,12 @@ function AddAccountDialog({ onAdd, showText = true }: AddAccountDialogProps) {
 
         setStatus('loading');
 
-        // 1. 尝试解析输入
-        let tokens: string[] = [];
-        const input = refreshToken.trim();
-
+        let tokens: string[];
         try {
-            // 尝试解析为 JSON
-            if (input.startsWith('[') && input.endsWith(']')) {
-                const parsed = JSON.parse(input);
-                if (Array.isArray(parsed)) {
-                    tokens = parsed
-                        .map((item: any) => item.refresh_token)
-                        .filter((t: any) => typeof t === 'string' && t.startsWith('1//'));
-                }
-            }
-        } catch (e) {
-            // JSON 解析失败,忽略
-            console.debug('JSON parse failed, falling back to regex', e);
-        }
-
-        // 2. 如果 JSON 解析没有结果,尝试正则提取 (或者输入不是 JSON)
-        if (tokens.length === 0) {
-            const regex = /1\/\/[a-zA-Z0-9_\-]+/g;
-            const matches = input.match(regex);
-            if (matches) {
-                tokens = matches;
-            }
-        }
-
-        // 去重
-        tokens = [...new Set(tokens)];
-
-        if (tokens.length === 0) {
+            tokens = parseAccountImport(refreshToken);
+        } catch (error) {
             setStatus('error');
-            setMessage(t('accounts.add.token.error_token')); // 或者提示"未找到有效 Token"
+            setMessage(error instanceof Error ? error.message : '账号文件格式错误');
             return;
         }
 
@@ -249,7 +222,7 @@ function AddAccountDialog({ onAdd, showText = true }: AddAccountDialogProps) {
                 await onAdd("", currentToken);
                 successCount++;
             } catch (error) {
-                console.error(`Failed to add token ${i + 1}:`, error);
+                console.error(`Account import item ${i + 1} failed`);
                 failCount++;
             }
             // 稍微延迟一下,避免太快
@@ -522,7 +495,7 @@ function AddAccountDialog({ onAdd, showText = true }: AddAccountDialogProps) {
                                     } `}
                                 onClick={() => setActiveTab('token')}
                             >
-                                {t('accounts.add.tabs.token')}
+                                JSON / RT
                             </button>
                             <button
                                 className={`py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200 ${activeTab === 'import'
@@ -685,6 +658,31 @@ function AddAccountDialog({ onAdd, showText = true }: AddAccountDialogProps) {
                                         <div className="flex justify-between items-center mb-2">
                                             <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{t('accounts.add.token.label')}</span>
                                         </div>
+                                        <label className="block text-sm mb-3">
+                                            JSON / RT 文本文件（支持单账号和批量）
+                                            <input type="file" accept=".json,.txt,application/json,text/plain"
+                                                className="file-input file-input-bordered w-full mt-2"
+                                                disabled={status === 'loading' || status === 'success'}
+                                                onChange={async (event) => {
+                                                    const file = event.target.files?.[0];
+                                                    if (!file) return;
+                                                    if (file.size > 2 * 1024 * 1024) {
+                                                        setStatus('error');
+                                                        setMessage('文件不能超过 2 MiB');
+                                                        event.target.value = '';
+                                                        return;
+                                                    }
+                                                    try {
+                                                        setRefreshToken(await file.text());
+                                                        setStatus('idle');
+                                                        setMessage('');
+                                                    } catch {
+                                                        setStatus('error');
+                                                        setMessage('无法读取账号文件');
+                                                    }
+                                                    event.target.value = '';
+                                                }} />
+                                        </label>
                                         <textarea
                                             className="textarea textarea-bordered w-full h-32 font-mono text-xs leading-relaxed focus:outline-none focus:border-blue-500 transition-colors bg-white dark:bg-base-100 text-gray-900 dark:text-base-content border-gray-300 dark:border-base-300 placeholder:text-gray-400"
                                             placeholder={t('accounts.add.token.placeholder')}
